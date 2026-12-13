@@ -1,0 +1,42 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\josea\AppData\Local\Programs\Python\Python314\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Downloads\Proyecto_Final_G01
+configfile: pytest.ini
+testpaths: tests
+plugins: cov-7.1.0
+collecting ... collected 19 items
+
+tests/test_permisos.py::test_ejemplo_minimo_calculado_a_mano PASSED      [  5%]
+tests/test_permisos.py::test_operaciones_segun_definicion PASSED         [ 10%]
+tests/test_permisos.py::test_prop1_union_conmutativa_y_asociativa PASSED [ 15%]
+tests/test_permisos.py::test_prop1_orden_de_asignacion_irrelevante PASSED [ 21%]
+tests/test_permisos.py::test_prop2_cota_e_igualdad_solo_si_disjuntos PASSED [ 26%]
+tests/test_permisos.py::test_prop3_grupo_abeliano PASSED                 [ 31%]
+tests/test_permisos.py::test_la_union_no_admite_inversos PASSED          [ 36%]
+tests/test_permisos.py::test_prop4_revertir_en_cualquier_orden PASSED    [ 42%]
+tests/test_permisos.py::test_prop4_revertir_un_cambio_intermedio_conserva_los_demas PASSED [ 47%]
+tests/test_permisos.py::test_prop4_limite_cambios_solapados PASSED       [ 52%]
+tests/test_permisos.py::test_otorgar_un_permiso_existente_no_genera_delta PASSED [ 57%]
+tests/test_permisos.py::test_prop5_isomorfismo_con_z2n PASSED            [ 63%]
+tests/test_permisos.py::test_borde_conjunto_vacio_y_universo PASSED      [ 68%]
+tests/test_permisos.py::test_borde_usuario_sin_grupos_y_con_un_grupo PASSED [ 73%]
+tests/test_permisos.py::test_borde_colisiones_y_redimension PASSED       [ 78%]
+tests/test_permisos.py::test_hash_reparte_las_claves PASSED              [ 84%]
+tests/test_permisos.py::test_revocar_en_un_grupo_no_afecta_a_otro PASSED [ 89%]
+tests/test_permisos.py::test_errores_controlados PASSED                  [ 94%]
+tests/test_permisos.py::test_servidor_calcula_con_el_nucleo PASSED       [100%]
+
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.14.0-final-0 _______________
+
+Name                       Stmts   Miss  Cover   Missing
+--------------------------------------------------------
+src\permisos\__init__.py       4      0   100%
+src\permisos\conjunto.py      60      2    97%   72, 99
+src\permisos\mascara.py       25      0   100%
+src\permisos\modelo.py        72      0   100%
+--------------------------------------------------------
+TOTAL                        161      2    99%
+Required test coverage of 70% reached. Total coverage: 98.76%
+============================= 19 passed in 0.88s ==============================

@@ -1,0 +1,16 @@
+1. Estado inicial
+ana: E∪ = {escribir, leer, publicar, responder_tickets}  E∩ = {leer}
+beto: E∪ = {escribir, gestionar_usuarios, leer}  E∩ = {escribir, gestionar_usuarios, leer}
+   ana △ beto = {gestionar_usuarios, publicar, responder_tickets}
+2. Cota de inclusión-exclusión (Proposición 2)
+   |unión| = 5 ≤ suma = 8; disjuntos dos a dos: False
+3. ana entra también a Admin-Junior
+ana: E∪ = {escribir, gestionar_usuarios, leer, publicar, responder_tickets}  E∩ = {leer}
+4. Cambios sobre Editor registrados como deltas
+   cambio 1: D = {publicar}
+   cambio 2: D = {archivar}
+   P(Editor) = {archivar, escribir, leer}
+5. Se revierte solo el cambio 1 (Proposición 4)
+   P(Editor) = {archivar, escribir, leer, publicar}
+6. Máscaras de bits (Proposición 5)
+   φ(Editor) = 100111, φ(Soporte) = 001001, XOR = 101110 -> {archivar, escribir, publicar, responder_tickets}
