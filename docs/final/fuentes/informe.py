@@ -40,6 +40,7 @@ H('1.1 Problema y contexto',2)
 P('El control de acceso basado en roles (RBAC, por sus siglas en inglés) asigna permisos a roles y roles a usuarios. Ferraiolo y Kuhn (1992) lo propusieron para organizaciones donde los permisos dependen de la función que cumple cada persona. En la práctica una persona cumple varias funciones. Un empleado puede editar contenido y, al mismo tiempo, atender tickets de soporte; entonces pertenece a dos grupos y el sistema debe decidir qué puede hacer.')
 P('Esa decisión suele programarse con condicionales: si es editor puede publicar, si es de soporte puede responder tickets, y así con cada caso. El código crece con cada grupo nuevo y es difícil asegurar que dos caminos distintos den la misma respuesta. Tampoco responde preguntas generales, como si importa el orden en que se asignaron los grupos o cuándo dos grupos otorgan casi lo mismo.')
 P('El segundo problema aparece al administrar los grupos. Si ayer se quitó por error el permiso de publicar y hoy se agregó el de archivar, restaurar una copia anterior corrige el error pero borra el cambio de hoy. Se necesita revertir un cambio concreto del historial y conservar los demás.')
+P('De aquí sale la pregunta que guía el proyecto: **¿cómo puede un sistema calcular los permisos efectivos de un usuario con varios roles, y revertir cambios en esos roles, de modo que la corrección de ambos procesos se pueda demostrar con teoría de conjuntos?** Las secciones 2.3 a 2.7 la responden en el modelo, y las secciones 5 y 6, en el programa.')
 H('1.2 Justificación',2)
 P('Los dos problemas tienen una formulación directa en matemática discreta. Un grupo de permisos es un conjunto finito y combinar grupos es operar con conjuntos, de modo que las preguntas anteriores se convierten en propiedades demostrables. La reversión necesita algo más: una operación que tenga inversos. La unión no los tiene, porque después de calcular $A∪B$ no se puede recuperar $A$ conociendo solo $B$. La diferencia simétrica sí los tiene, y por eso la Unidad 4 entra en el proyecto como parte de la solución.')
 H('1.3 Objetivos',2)
@@ -291,6 +292,14 @@ P('**La función hash agrupaba las claves.** La primera versión usaba la base 2
 P('**La interfaz calculaba por su cuenta.** La versión anterior repetía la unión y la intersección en JavaScript con el tipo `Set` del navegador. Lo que se veía en pantalla no era el código verificado. Se quitaron esos cálculos y ahora la página consulta al núcleo.')
 P('**Registrar lo pedido o lo ocurrido.** Si al otorgar leer a un grupo que ya lo tiene se guardara $D=\\{\\t{leer}\\}$, aplicar ese cambio quitaría el permiso. Por eso $D$ se calcula siempre comparando el estado actual con el deseado.')
 P('**Objetos mutables.** `ConjuntoPermisos` se puede modificar, así que se desactivó su método `__hash__`. Las operaciones devuelven conjuntos nuevos y no alteran sus operandos; por eso los cambios guardados en el historial no se modifican al operar con ellos.')
+H('4.5 Metodología de trabajo',2)
+P('El trabajo se desarrolló en tres etapas.',keep=True)
+L(['**Anteproyecto (octubre de 2026).** Registro del tema, primera versión del motor con sus pruebas y documento de la Fase I, entregado el 30 de octubre y calificado el 4 de noviembre.',
+'**Desarrollo final (diciembre de 2026).** Reescritura del núcleo, integración de la Unidad 4, banco de pruebas, mediciones e informe.',
+'**Integración en el repositorio (desde el 13 de diciembre de 2026).** Cada módulo se sube en una rama `feature/*` y entra a `main` con un pull request. El orden sigue las dependencias: núcleo, máscaras, interfaz, pruebas y documentación.'],True)
+P('[COMPLETAR: número de sprints realizados, duración y fechas de cada uno; si no se trabajó con sprints, decirlo aquí.] [COMPLETAR: fechas del Sprint Review, de la entrega final y de la defensa, que en el anteproyecto quedaron por confirmar.]')
+P('La evidencia del trabajo colaborativo son los commits, las ramas y los pull requests del repositorio, que se muestran en el Anexo E.')
+P('**Uso de inteligencia artificial.** Se usó Claude Code (Anthropic) para redactar el informe y generar parte del código, las pruebas y las demostraciones. El Anexo B detalla cada uso y su verificación.')
 # ---------------- 5
 H('5. Verificación y pruebas',1,True)
 H('5.1 Estrategia',2)
@@ -456,19 +465,26 @@ newsec(1,WD_SECTION.CONTINUOUS,True); p=d.add_paragraph(); p.paragraph_format.li
 newsec(1)
 H('10. Anexos',1)
 H('Anexo A. Matriz de atención de observaciones del anteproyecto',2)
-P('[COMPLETAR: transcribir aquí, una por fila, todas las observaciones del acta de calificación de la Fase I.]')
-Tab('',['N.º','Observación recibida','Acción tomada','Sección modificada','Verificado por'],[[str(i),'','','',''] for i in range(1,6)],[1.1,5,4.6,2.5,2.3],9.5,cap=False)
+P('El anteproyecto fue calificado el 4 de noviembre de 2026 con 85,89 sobre 100 y la resolución Aprobado. Las observaciones 1 a 4 son las que la docente numeró; las observaciones 5 a 7 provienen de las justificaciones de cada criterio.')
+Tab('',['N.º','Observación recibida','Acción tomada','Sección modificada','Verificado por'],[
+['1','Incorporar el Anexo C de declaración de uso de IA, firmado por los seis integrantes.','Se agregó la declaración, con cada uso y su verificación, y se menciona en el cuerpo del informe. [COMPLETAR: firmas]','4.5 y Anexo B','[COMPLETAR]'],
+['2','Cerrar las fechas internas marcadas como «por confirmar» una vez publicado el cronograma del aula virtual.','[COMPLETAR: anotar las fechas en la sección 4.5]','4.5','[COMPLETAR]'],
+['3','Ampliar la metodología: número de sprints, duración y evidencia prevista del trabajo colaborativo.','Se agregó una sección con las etapas, el flujo de ramas y la evidencia. [COMPLETAR: datos de los sprints]','4.5 y Anexo E','[COMPLETAR]'],
+['4','Ajustar la extensión al rango de 4 a 6 páginas de cuerpo.','El rango corresponde al documento de la Fase I. El informe final tiene el suyo, de 20 a 30 páginas, y su cuerpo ocupa 26 páginas.','Todo el informe','[COMPLETAR]'],
+['5','No formula pregunta de investigación explícita.','Se formuló la pregunta y se indicó dónde se responde.','1.1','[COMPLETAR]'],
+['6','Profundidad adecuada, aunque el aparato conjuntista exige menos que otras líneas.','Se pasó de dos a cinco proposiciones y se integró la Unidad 4: grupo abeliano, reversión de cambios e isomorfismo con máscaras de bits.','2.4 a 2.7','[COMPLETAR]'],
+['7','La metodología está expuesta en un solo párrafo: no identifica fases ni sprints.','Se identificaron las tres etapas del trabajo. Los sprints se tratan en la observación 3.','4.5','[COMPLETAR]']],[1,4.8,5.6,2,2.3],9.5,cap=False)
 P('La revisión hecha para este informe llevó además a estos cambios respecto del anteproyecto y del borrador:',keep=True)
 L(['La condición de igualdad de la Proposición 2 se demostró para cualquier cantidad de conjuntos (sección 2.4).','La definición de pertenencia admite usuarios sin grupos (sección 2.1).','La tabla hash dejó de apoyarse en `dict` y `set` (sección 4.1).','La complejidad de los permisos efectivos pasó de $O(k·m)$ a $O(k|U|)$ (sección 3.4).','Se retiró una referencia con autoría equivocada y se corrigió la edición citada de Halmos (sección 8).'])
 H('Anexo B. Declaración de autoría y uso de inteligencia artificial',2)
 P('Para este trabajo se usó Claude Code, de Anthropic, con el modelo Claude Opus 5.5. La Tabla 12 detalla en qué partes.')
 Tab('Uso de inteligencia artificial',['Parte del trabajo','Qué hizo la herramienta','Cómo se verificó'],[
-['Informe y artículo','Generó la redacción completa a partir del instructivo, el anteproyecto y el borrador del grupo','[COMPLETAR: quién lo revisó y qué corrigió]'],
-['Demostraciones','Completó la condición de igualdad de la Proposición 2 y redactó las proposiciones 3, 4 y 5 con sus corolarios y observaciones','Pruebas automatizadas sobre casos concretos. [COMPLETAR: quién revisó cada demostración]'],
-['Código','Reescribió el núcleo y generó el historial de cambios, las máscaras, el servidor y la conexión de la interfaz web','Ejecución de `pytest`, de la demostración y de la interfaz. [COMPLETAR: quién revisó el código]'],
-['Pruebas, mediciones y figuras','Generó el banco de pruebas, el programa de medición y las gráficas','Los resultados provienen de ejecuciones reales, guardadas en `docs/mediciones`'],
-['Bibliografía','Sugirió fuentes y comprobó en línea los datos de los libros y artículos','[COMPLETAR: quién consultó las fuentes]'],
-['Anteproyecto (Fase I)','Según el borrador del grupo, redactó una primera versión de la formalización y del código','[COMPLETAR: herramienta usada y quién revisó]']],[3.6,6.6,5.3],9.5)
+['Informe y artículo','Generó la redacción completa a partir del instructivo, el anteproyecto y el borrador del grupo','Revisión a cargo de E. Alvear y G. Viteri. [COMPLETAR: confirmar que se hizo y qué se corrigió]'],
+['Demostraciones','Completó la condición de igualdad de la Proposición 2 y redactó las proposiciones 3, 4 y 5 con sus corolarios y observaciones','Pruebas automatizadas sobre casos concretos. Revisión a mano de las cinco proposiciones a cargo de H. Sinaluisa. [COMPLETAR: confirmar que se hizo]'],
+['Código','Reescribió el núcleo y generó el historial de cambios, las máscaras, el servidor y la conexión de la interfaz web','Ejecución de `pytest`, de la demostración y de la interfaz. Lectura del núcleo a cargo de L. Valdiviezo y de la interfaz a cargo de E. Toaquiza. [COMPLETAR: confirmar que se hizo]'],
+['Pruebas, mediciones y figuras','Generó el banco de pruebas, el programa de medición y las gráficas','Los resultados provienen de ejecuciones reales, guardadas en `docs/mediciones`. Repetición de `pytest` a cargo de S. Grefa. [COMPLETAR: confirmar que se hizo]'],
+['Bibliografía','Sugirió fuentes y comprobó en línea los datos de los libros y artículos','Consulta de las 11 fuentes a cargo de G. Viteri. [COMPLETAR: confirmar que se hizo]'],
+['Anteproyecto (Fase I)','Según el borrador del grupo, redactó una primera versión de la formalización y del código','Consulta al grupo a cargo de E. Alvear. [COMPLETAR: herramienta usada y quién revisó]']],[3.6,6.6,5.3],9.5)
 P('Los integrantes declaramos que esta información es verídica y que comprendemos y podemos explicar el contenido entregado.',keep=True)
 Tab('',None,[['Erick R. Alvear','Firma: __________________','Henry D. Sinaluisa','Firma: __________________'],['Leonel A. Valdiviezo','Firma: __________________','Erick J. Toaquiza','Firma: __________________'],['Sandro M. Grefa','Firma: __________________','German J. Viteri','Firma: __________________']],[3.4,4.4,3.4,4.4],9,cap=False)
 H('Anexo C. Coevaluación y factor de ajuste',2)
