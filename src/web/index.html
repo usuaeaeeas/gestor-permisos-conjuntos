@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestor de Permisos de Acceso</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,500;0,600;0,700;1,500&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: panel de grupos a la izquierda, panel de usuario + diagrama de Venn en vivo a la derecha; apilados en movil */
+:root{
+  --bg:#eef1f5; --panel:#ffffff; --panel-2:#e4e9f0;
+  --fg:#13202e; --muted:#53657a; --border:#c7d2e0;
+  --accent:#28407a; --accent-ink:#ffffff; --brass:#9c7324;
+  --c1:#3a56a8; --c2:#1f8a7a; --c3:#b3862c; --c4:#8a3a78; --c5:#2e7d8f; --c6:#a04b3a;
+  --shadow:0 1px 2px rgba(19,32,46,.06),0 10px 24px -12px rgba(19,32,46,.18);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1420; --panel:#161e2c; --panel-2:#1d2636;
+    --fg:#eef1f5; --muted:#92a1b5; --border:#2a3547;
+    --accent:#6f8fe0; --accent-ink:#0b1220; --brass:#d9ab4e;
+    --c1:#6f8fe0; --c2:#3fb39d; --c3:#d9ab4e; --c4:#c468b0; --c5:#4fa8bd; --c6:#d17a63;
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 28px -12px rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1420; --panel:#161e2c; --panel-2:#1d2636;
+  --fg:#eef1f5; --muted:#92a1b5; --border:#2a3547;
+  --accent:#6f8fe0; --accent-ink:#0b1220; --brass:#d9ab4e;
+  --c1:#6f8fe0; --c2:#3fb39d; --c3:#d9ab4e; --c4:#c468b0; --c5:#4fa8bd; --c6:#d17a63;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 28px -12px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font-family:'Public Sans',system-ui,sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  padding-block:26px 46px;
+}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif; text-wrap:balance; margin:0}
+.wrap{max-width:1100px; margin:0 auto; display:flex; flex-direction:column; gap:20px}
+
+.eyebrow{
+  font:600 11.5px/1 'JetBrains Mono',monospace; letter-spacing:.13em; text-transform:uppercase;
+  color:var(--brass); display:flex; align-items:center; gap:8px;
+}
+.eyebrow::before{content:""; width:16px; height:2px; background:var(--brass); display:inline-block}
+h1{font-size:clamp(26px,4vw,38px); font-weight:700; margin-top:8px}
+.lede{color:var(--muted); font-size:14.5px; line-height:1.55; max-width:70ch; margin-top:9px}
+.lede code{font:500 13px/1 'JetBrains Mono',monospace; background:var(--panel-2); padding:1px 5px; border-radius:4px}
+
+main{display:grid; grid-template-columns:minmax(0,1fr); gap:18px}
+@media (min-width:900px){ main{grid-template-columns:minmax(260px,32%) minmax(0,1fr)} }
+
+.panel{
+  background:var(--panel); border:1px solid var(--border); border-radius:14px;
+  box-shadow:var(--shadow); padding:18px; min-width:0; display:flex; flex-direction:column; gap:14px;
+}
+.panel h2{font-size:12.5px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-family:'Public Sans',sans-serif}
+
+/* grupos */
+.group-card{border:1px solid var(--border); border-radius:11px; padding:12px; display:flex; flex-direction:column; gap:9px}
+.group-head{display:flex; align-items:center; gap:8px}
+.dot{width:11px; height:11px; border-radius:50%; flex:none}
+.group-name{font:600 14.5px 'Source Serif 4',serif; flex:1; min-width:0}
+.ghost-btn{
+  background:none; border:none; color:var(--muted); font-size:15px; cursor:pointer; padding:2px 5px;
+  border-radius:6px; line-height:1;
+}
+.ghost-btn:hover{background:var(--panel-2); color:var(--fg)}
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{
+  display:inline-flex; align-items:center; gap:5px; font:500 12px 'JetBrains Mono',monospace;
+  background:var(--panel-2); border:1px solid var(--border); border-radius:999px; padding:4px 5px 4px 10px;
+}
+.chip button{
+  background:none; border:none; color:var(--muted); cursor:pointer; font-size:13px; line-height:1;
+  width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+}
+.chip button:hover{background:var(--border); color:var(--fg)}
+.add-row{display:flex; gap:6px}
+.add-row input{
+  flex:1; min-width:0; font:13px 'Public Sans',sans-serif; padding:7px 9px; border-radius:7px;
+  border:1px solid var(--border); background:var(--bg); color:var(--fg);
+}
+.add-row button, .primary-btn{
+  font:600 12.5px 'Public Sans',sans-serif; background:var(--accent); color:var(--accent-ink);
+  border:1px solid var(--accent); border-radius:7px; padding:7px 11px; cursor:pointer;
+}
+.add-row button:hover, .primary-btn:hover{filter:brightness(1.08)}
+.remove-group{font:500 11.5px 'Public Sans',sans-serif; color:var(--muted); background:none; border:none; cursor:pointer; align-self:flex-end}
+.remove-group:hover{color:#b14545}
+
+/* usuarios */
+.user-tabs{display:flex; flex-wrap:wrap; gap:7px}
+.user-tab{
+  font:600 13px 'Public Sans',sans-serif; padding:8px 13px; border-radius:999px; border:1px solid var(--border);
+  background:var(--panel-2); color:var(--fg); cursor:pointer;
+}
+.user-tab.active{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.membership{display:flex; flex-wrap:wrap; gap:14px}
+.membership label{display:flex; align-items:center; gap:6px; font-size:13.5px; cursor:pointer}
+
+.policy-toggle{display:inline-flex; border:1px solid var(--border); border-radius:999px; padding:3px; gap:3px; align-self:flex-start}
+.policy-toggle button{
+  font:600 12.5px 'Public Sans',sans-serif; border:none; background:none; color:var(--muted);
+  padding:7px 13px; border-radius:999px; cursor:pointer;
+}
+.policy-toggle button.active{background:var(--accent); color:var(--accent-ink)}
+
+figure{margin:0}
+.venn-figure{background:var(--panel-2); border:1px solid var(--border); border-radius:12px; padding:4px}
+.venn-figure svg{width:100%; height:auto; display:block}
+figcaption{font-size:12px; color:var(--muted); margin-top:9px; line-height:1.5}
+
+.effective{display:flex; flex-wrap:wrap; gap:6px}
+.perm-badge{
+  font:500 12.5px 'JetBrains Mono',monospace; background:var(--panel-2); border:1px solid var(--border);
+  border-radius:999px; padding:5px 11px;
+}
+.empty-note{font-size:13px; color:var(--muted); font-style:italic}
+
+.prop-box{
+  border:1px solid var(--border); border-radius:11px; padding:13px 14px; background:var(--panel-2);
+  display:flex; flex-direction:column; gap:5px;
+}
+.prop-box .formula{font:600 14px 'JetBrains Mono',monospace; font-variant-numeric:tabular-nums}
+.prop-box .ok{color:var(--c2); font-weight:700}
+.prop-box .label{font-size:11.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); font-family:'Public Sans',sans-serif}
+
+.engine-note{font-size:12px; color:var(--muted)}
+.engine-note code{font:500 12px 'JetBrains Mono',monospace; background:var(--panel-2); padding:1px 5px; border-radius:4px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Teor&iacute;a de Conjuntos &middot; Control de Acceso</div>
+    <h1>Gestor de Permisos de Acceso</h1>
+    <p class="lede">Cada grupo es un conjunto de permisos P(G). Elige un usuario, marca a qu&eacute; grupos pertenece y observa en vivo c&oacute;mo se calculan sus permisos efectivos por <code>union()</code> o <code>interseccion()</code>, calculados por el núcleo en Python.</p>
+  </header>
+
+  <main>
+    <section class="panel" id="groups-panel">
+      <h2>Grupos (conjuntos de permisos)</h2>
+      <div id="groups-list"></div>
+      <div class="add-row">
+        <input type="text" id="new-group-name" placeholder="Nombre del nuevo grupo" maxlength="24">
+        <button type="button" id="add-group-btn">+ Grupo</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Usuario activo</h2>
+      <div class="user-tabs" id="user-tabs"></div>
+      <div class="add-row">
+        <input type="text" id="new-user-name" placeholder="Nombre del nuevo usuario" maxlength="18">
+        <button type="button" id="add-user-btn">+ Usuario</button>
+      </div>
+
+      <h2>Pertenece a</h2>
+      <div class="membership" id="membership"></div>
+
+      <h2>Pol&iacute;tica de combinaci&oacute;n</h2>
+      <div class="policy-toggle" id="policy-toggle">
+        <button type="button" data-policy="union" class="active">Uni&oacute;n (permisiva)</button>
+        <button type="button" data-policy="interseccion">Intersecci&oacute;n (restrictiva)</button>
+      </div>
+
+      <figure class="venn-figure">
+        <div id="venn-container"></div>
+      </figure>
+      <figcaption id="venn-caption"></figcaption>
+
+      <h2>Permisos efectivos</h2>
+      <div class="effective" id="effective-list"></div>
+
+      <div class="prop-box" id="prop-box"></div>
+
+      <h2>Historial de cambios (P(G) &#9651; D)</h2>
+      <div id="history"></div>
+      <p class="engine-note" id="status">El navegador solo dibuja. Los c&aacute;lculos los hace <code>src/permisos</code> a trav&eacute;s de <code>/api/calcular</code> y <code>/api/delta</code>.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var PALETTE = ["c1","c2","c3","c4","c5","c6"];
+
+  var groups = [
+    {name:"Editor", colorIdx:0, permisos:["leer","escribir","publicar"]},
+    {name:"Soporte", colorIdx:1, permisos:["leer","responder_tickets"]},
+    {name:"Admin-Junior", colorIdx:2, permisos:["leer","escribir","gestionar_usuarios"]}
+  ];
+  var users = [
+    {name:"ana", groups:["Editor","Soporte"]},
+    {name:"beto", groups:["Admin-Junior"]}
+  ];
+  var activeUserIdx = 0;
+  var policy = "union";
+  var nextColor = 3;
+
+  function groupByName(n){
+    for (var i=0;i<groups.length;i++){ if (groups[i].name===n) return groups[i]; }
+    return null;
+  }
+  function activeUser(){ return users[activeUserIdx]; }
+  function userGroupObjs(u){
+    return u.groups.map(groupByName).filter(function(g){ return g; });
+  }
+  // Resultado del núcleo Python para el usuario activo
+  var calc = {union:[], interseccion:[], suma:0, tam_union:0, disjuntos:true};
+  var history = [];
+
+  function api(ruta, datos){
+    return fetch("/api/"+ruta, {method:"POST", body:JSON.stringify(datos)}).then(function(r){
+      if (!r.ok) throw new Error("el núcleo respondió "+r.status);
+      return r.json();
+    });
+  }
+  function fail(e){
+    document.getElementById("status").textContent = "Sin conexión con el núcleo ("+e.message+"). Ejecuta: python src/servidor.py";
+  }
+  // Aplica P(G) △ D; con el mismo D se aplica y se revierte
+  function applyDelta(g, delta){
+    return api("delta", {permisos:g.permisos, delta:delta}).then(function(r){ g.permisos = r.permisos; });
+  }
+  function change(g, delta){
+    applyDelta(g, delta).then(function(){
+      history.push({grupo:g.name, delta:delta, revertido:false});
+      renderAll();
+    }).catch(fail);
+  }
+  function renderHistory(){
+    var box = document.getElementById("history");
+    box.innerHTML = "";
+    if (!history.length){
+      var note = document.createElement("p");
+      note.className = "empty-note";
+      note.textContent = "Otorga o revoca un permiso para registrar el primer cambio.";
+      box.appendChild(note);
+      return;
+    }
+    history.forEach(function(h, i){
+      var row = document.createElement("div");
+      row.className = "add-row";
+      row.style.cssText = "align-items:center; justify-content:space-between; margin:4px 0";
+      var txt = document.createElement("span");
+      txt.className = "perm-badge";
+      txt.textContent = (i+1)+". P("+h.grupo+") △ {"+h.delta.join(", ")+"}";
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = h.revertido ? "Revertido" : "Revertir";
+      var g = groupByName(h.grupo);
+      b.disabled = h.revertido || !g;
+      if (b.disabled) b.style.opacity = ".45";
+      b.addEventListener("click", function(){
+        b.disabled = true;
+        applyDelta(g, h.delta).then(function(){ h.revertido = true; renderAll(); }).catch(fail);
+      });
+      row.appendChild(txt);
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+  }
+
+  var cssVar = function(name){ return "var(--"+name+")"; };
+
+  // ---------- Grupos panel ----------
+  function renderGroups(){
+    var list = document.getElementById("groups-list");
+    list.innerHTML = "";
+    groups.forEach(function(g, gi){
+      var card = document.createElement("div");
+      card.className = "group-card";
+
+      var head = document.createElement("div");
+      head.className = "group-head";
+      var dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = cssVar(PALETTE[g.colorIdx % PALETTE.length]);
+      var name = document.createElement("span");
+      name.className = "group-name";
+      name.textContent = g.name;
+      head.appendChild(dot);
+      head.appendChild(name);
+      card.appendChild(head);
+
+      var chips = document.createElement("div");
+      chips.className = "chips";
+      g.permisos.forEach(function(p){
+        var chip = document.createElement("span");
+        chip.className = "chip";
+        var txt = document.createElement("span");
+        txt.textContent = p;
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "×";
+        btn.title = "Revocar '"+p+"' de "+g.name;
+        btn.addEventListener("click", function(){
+          change(g, [p]);
+        });
+        chip.appendChild(txt);
+        chip.appendChild(btn);
+        chips.appendChild(chip);
+      });
+      card.appendChild(chips);
+
+      var row = document.createElement("div");
+      row.className = "add-row";
+      var input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "nuevo_permiso";
+      input.maxLength = 22;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "+";
+      function addPerm(){
+        var v = input.value.trim().toLowerCase().replace(/\s+/g, "_");
+        if (!v || g.permisos.indexOf(v) !== -1) return;
+        input.value = "";
+        change(g, [v]);
+      }
+      btn.addEventListener("click", addPerm);
+      input.addEventListener("keydown", function(e){ if (e.key==="Enter"){ e.preventDefault(); addPerm(); } });
+      row.appendChild(input);
+      row.appendChild(btn);
+      card.appendChild(row);
+
+      var removeGroup = document.createElement("button");
+      removeGroup.type = "button";
+      removeGroup.className = "remove-group";
+      removeGroup.textContent = "Eliminar grupo";
+      removeGroup.addEventListener("click", function(){
+        groups = groups.filter(function(x){ return x.name!==g.name; });
+        history = history.filter(function(h){ return h.grupo!==g.name; });
+        users.forEach(function(u){ u.groups = u.groups.filter(function(x){ return x!==g.name; }); });
+        renderAll();
+      });
+      card.appendChild(removeGroup);
+
+      list.appendChild(card);
+    });
+  }
+
+  document.getElementById("add-group-btn").addEventListener("click", function(){
+    var input = document.getElementById("new-group-name");
+    var v = input.value.trim();
+    if (!v || groupByName(v)) return;
+    groups.push({name:v, colorIdx: nextColor++, permisos:[]});
+    input.value = "";
+    renderAll();
+  });
+
+  // ---------- Usuarios ----------
+  function renderUserTabs(){
+    var tabs = document.getElementById("user-tabs");
+    tabs.innerHTML = "";
+    users.forEach(function(u, i){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "user-tab" + (i===activeUserIdx ? " active" : "");
+      b.textContent = u.name;
+      b.addEventListener("click", function(){ activeUserIdx = i; renderAll(); });
+      tabs.appendChild(b);
+    });
+  }
+
+  document.getElementById("add-user-btn").addEventListener("click", function(){
+    var input = document.getElementById("new-user-name");
+    var v = input.value.trim();
+    if (!v || users.some(function(u){ return u.name===v; })) return;
+    users.push({name:v, groups:[]});
+    activeUserIdx = users.length-1;
+    input.value = "";
+    renderAll();
+  });
+
+  function renderMembership(){
+    var wrap = document.getElementById("membership");
+    wrap.innerHTML = "";
+    var u = activeUser();
+    if (!u){ return; }
+    groups.forEach(function(g){
+      var label = document.createElement("label");
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = u.groups.indexOf(g.name) !== -1;
+      cb.addEventListener("change", function(){
+        if (cb.checked){
+          if (u.groups.indexOf(g.name)===-1) u.groups.push(g.name);
+        } else {
+          u.groups = u.groups.filter(function(x){ return x!==g.name; });
+        }
+        renderAll();
+      });
+      var dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = cssVar(PALETTE[g.colorIdx % PALETTE.length]);
+      dot.style.display = "inline-block";
+      label.appendChild(cb);
+      label.appendChild(dot);
+      label.appendChild(document.createTextNode(g.name));
+      wrap.appendChild(label);
+    });
+  }
+
+  document.querySelectorAll("#policy-toggle button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      policy = btn.getAttribute("data-policy");
+      renderAll();
+    });
+  });
+
+  // ---------- Diagrama de Venn ----------
+  var CX = 260, CY = 215;
+
+  function circleConfig(n){
+    if (n === 1) return [{cx:CX, cy:CY, r:150}];
+    if (n === 2) return [{cx:CX-85, cy:CY, r:135},{cx:CX+85, cy:CY, r:135}];
+    return [
+      {cx:CX,     cy:CY-70, r:135},
+      {cx:CX-85,  cy:CY+55, r:135},
+      {cx:CX+85,  cy:CY+55, r:135}
+    ];
+  }
+
+  function regionAnchors(n){
+    if (n === 1) return { "1": {x:CX, y:CY} };
+    if (n === 2) return {
+      "10": {x:CX-115, y:CY}, "01": {x:CX+115, y:CY}, "11": {x:CX, y:CY}
+    };
+    return {
+      "100": {x:CX,     y:CY-128},
+      "010": {x:CX-150, y:CY+100},
+      "001": {x:CX+150, y:CY+100},
+      "110": {x:CX-48,  y:CY-18},
+      "101": {x:CX+48,  y:CY-18},
+      "011": {x:CX,     y:CY+92},
+      "111": {x:CX,     y:CY+20}
+    };
+  }
+
+  function escapeXml(s){
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function renderVenn(){
+    var container = document.getElementById("venn-container");
+    var caption = document.getElementById("venn-caption");
+    var u = activeUser();
+    var gs = u ? userGroupObjs(u) : [];
+
+    if (!u || gs.length === 0){
+      container.innerHTML = "<svg viewBox='0 0 520 60' role='img' aria-label='Sin grupos asignados'>" +
+        "<text x='260' y='35' text-anchor='middle' font-size='14' fill='currentColor' opacity='.55'>" +
+        (u ? (u.name+" no pertenece a ningún grupo todavía.") : "Crea un usuario para comenzar.") +
+        "</text></svg>";
+      caption.textContent = "";
+      return;
+    }
+
+    if (gs.length > 3){
+      var rows = gs.map(function(g){
+        return "<div style='margin:3px 0'><b>"+escapeXml(g.name)+"</b>: "+escapeXml(g.permisos.join(", ")||"(vacío)")+"</div>";
+      }).join("");
+      container.innerHTML = "<div style='padding:14px; font-size:13px'>"+rows+"</div>";
+      caption.textContent = "Con más de 3 grupos se omite el diagrama de Venn por claridad y se listan los conjuntos.";
+      return;
+    }
+
+    var n = gs.length;
+    var circles = circleConfig(n);
+    var anchors = regionAnchors(n);
+
+    // bitmask -> lista de permisos exclusivos de ese patron de pertenencia
+    var buckets = {};
+    Object.keys(anchors).forEach(function(k){ buckets[k] = []; });
+    var allPerms = calc.union;
+    allPerms.forEach(function(p){
+      var mask = gs.map(function(g){ return g.permisos.indexOf(p)!==-1 ? "1":"0"; }).join("");
+      if (buckets[mask]) buckets[mask].push(p);
+    });
+
+    var fullMask = new Array(n).fill("1").join("");
+
+    var svg = [];
+    svg.push("<svg viewBox='0 0 520 440' role='img' aria-label='Diagrama de Venn de los permisos de "+escapeXml(u.name)+"'>");
+
+    circles.forEach(function(c, i){
+      var color = cssVar(PALETTE[gs[i].colorIdx % PALETTE.length]);
+      var dim = (policy==="interseccion") ? 0.16 : 0.30;
+      svg.push("<circle cx='"+c.cx+"' cy='"+c.cy+"' r='"+c.r+"' fill='"+color+"' fill-opacity='"+dim+"' stroke='"+color+"' stroke-width='2'/>");
+    });
+
+    circles.forEach(function(c, i){
+      var color = cssVar(PALETTE[gs[i].colorIdx % PALETTE.length]);
+      var labelY = n===3 ? (i===0 ? c.cy - c.r - 14 : c.cy + c.r + 20) : c.cy - c.r - 14;
+      svg.push("<text x='"+c.cx+"' y='"+labelY+"' text-anchor='middle' font-size='13' font-weight='700' fill='"+color+"'>"+escapeXml(gs[i].name)+"</text>");
+    });
+
+    Object.keys(buckets).forEach(function(mask){
+      var perms = buckets[mask];
+      if (!perms.length) return;
+      var anchor = anchors[mask];
+      var muted = (policy==="interseccion" && mask!==fullMask);
+      var startY = anchor.y - (perms.length-1)*9;
+      perms.forEach(function(p, idx){
+        var y = startY + idx*18;
+        var textW = Math.max(34, p.length*6.6+14);
+        svg.push("<rect x='"+(anchor.x-textW/2)+"' y='"+(y-11)+"' width='"+textW+"' height='18' rx='9' " +
+          "fill='currentColor' fill-opacity='"+(muted?0.04:0.09)+"'/>");
+        svg.push("<text x='"+anchor.x+"' y='"+(y+4)+"' text-anchor='middle' font-family='JetBrains Mono, monospace' " +
+          "font-size='11' fill='currentColor' fill-opacity='"+(muted?0.38:1)+"'>"+escapeXml(p)+"</text>");
+      });
+    });
+
+    svg.push("</svg>");
+    container.innerHTML = svg.join("");
+    container.querySelector("svg").style.color = "var(--fg)";
+
+    var polName = policy==="union" ? "unión (todas las regiones cuentan)" : "intersección (solo el centro compartido por todos los grupos)";
+    caption.textContent = "Cada región agrupa los permisos según a qué combinación exacta de grupos pertenecen. Política activa: " + polName + ".";
+  }
+
+  // ---------- Lista de efectivos + Proposicion 2 ----------
+  function renderEffective(){
+    var wrap = document.getElementById("effective-list");
+    wrap.innerHTML = "";
+    var u = activeUser();
+    var gs = u ? userGroupObjs(u) : [];
+    var result = policy==="union" ? calc.union : calc.interseccion;
+    var arr = result;
+    if (!arr.length){
+      var note = document.createElement("p");
+      note.className = "empty-note";
+      note.textContent = "Sin permisos efectivos con la configuración actual.";
+      wrap.appendChild(note);
+      return;
+    }
+    arr.forEach(function(p){
+      var b = document.createElement("span");
+      b.className = "perm-badge";
+      b.textContent = p;
+      wrap.appendChild(b);
+    });
+  }
+
+  function renderProp(){
+    var box = document.getElementById("prop-box");
+    var u = activeUser();
+    var gs = u ? userGroupObjs(u) : [];
+    var suma = calc.suma;
+    var unionSize = calc.tam_union;
+    box.innerHTML =
+      "<span class='label'>Proposición 2 &middot; cota por inclusión-exclusión</span>" +
+      "<span class='formula'>|P(G₁) ∪ … ∪ P(Gₙ)| = "+unionSize+"  ≤  Σ|P(Gᵢ)| = "+suma+"</span>" +
+      "<span>"+(unionSize<=suma ? "<span class='ok'>✓ se cumple la cota</span>" : "")+
+      (suma>0 && unionSize<suma ? "  &mdash; hay "+(suma-unionSize)+" permiso(s) compartidos entre grupos" : (gs.length>1 ? "  &mdash; los grupos son disjuntos (igualdad exacta)" : ""))+"</span>";
+  }
+
+  var turno = 0;
+  function renderAll(){
+    var u = activeUser(), mio = ++turno;
+    api("calcular", {grupos: u ? userGroupObjs(u).map(function(g){ return g.permisos; }) : []}).then(function(r){
+      if (mio !== turno) return;     // ya se pidió un cálculo más reciente
+      calc = r;
+      draw();
+    }).catch(fail);
+  }
+
+  function draw(){
+    renderHistory();
+    renderGroups();
+    renderUserTabs();
+    renderMembership();
+    document.querySelectorAll("#policy-toggle button").forEach(function(btn){
+      btn.classList.toggle("active", btn.getAttribute("data-policy")===policy);
+    });
+    renderVenn();
+    renderEffective();
+    renderProp();
+  }
+
+  renderAll();
+})();
+</script>
